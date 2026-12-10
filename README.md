@@ -11,6 +11,10 @@ A small, browser-based tool for making circular diagrams of Euclidean rhythms. C
 
 `K` must be a whole number from `0` to `N`; `N` must be from `1` to `32`. Step labels start at `0`.
 
+## Run on GitHub Pages
+
+Open <https://marquezf13.github.io/Euclidean-Rhythm-Generator/> in a browser.
+
 ## Run locally
 
 No dependencies or build step are needed. From the project directory, start a local static server:
@@ -20,7 +24,3 @@ python3 -m http.server 8000
 ```
 
 Open <http://localhost:8000> in a browser.
-
-## Run online
-
-Open <https://marquezf13.github.io/Euclidean-Rhythm-Generator/> in a browser.
