@@ -1,0 +1,792 @@
+<!--
+THESIS: A Euclidean rhythm is easiest to explain when its hit distribution is visible at a glance; this tool replaces abstract-only notation with a numbered circular plot.
+OWN-WORLD: White mathematical figure, black and graphite strokes, numbered circular nodes, filled hits, and bold connecting chords.
+STORY: Set K hits and N steps, generate the evenly distributed cycle, inspect its interval counts, and save the diagram for a written explanation.
+FIRST VIEWPORT: A compact title and two-column workspace; K and N controls occupy the left rail while a large, centered, numbered rhythm diagram leads the right.
+FORM: A focused image-making tool, not a sequencer; the diagram is the primary content and the controls stay quiet and legible.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Plot Euclidean rhythms as numbered circular diagrams.">
+    <title>Euclidean Rhythm Plotter</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #171717;
+        background: #fff;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --ink: #171717;
+        --muted: #666;
+        --rule: #d3d3d3;
+        --ring: #787878;
+        --focus: #1d5fc4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background: #fff;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      .page {
+        width: min(1320px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 38px 52px 30px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 27px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+      }
+
+      .mark {
+        width: 21px;
+        height: 21px;
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+        position: relative;
+      }
+
+      .mark::before,
+      .mark::after {
+        position: absolute;
+        content: "";
+        background: var(--ink);
+      }
+
+      .mark::before {
+        width: 1px;
+        height: 25px;
+        top: -3px;
+        left: 9px;
+        transform: rotate(45deg);
+      }
+
+      .mark::after {
+        width: 5px;
+        height: 5px;
+        left: 7px;
+        top: 7px;
+        border-radius: 50%;
+      }
+
+      .masthead-note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .intro {
+        padding: 34px 0 29px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(30px, 4vw, 46px);
+        line-height: 1.08;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+      }
+
+      .intro p {
+        margin: 11px 0 0;
+        color: #4a4a4a;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      .workspace {
+        flex: 1;
+        min-height: 570px;
+        display: grid;
+        grid-template-columns: minmax(225px, 285px) minmax(0, 1fr);
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .controls {
+        padding: 36px 29px 32px 0;
+        border-right: 1px solid var(--rule);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .controls h2 {
+        margin: 0 0 27px;
+        font-size: 17px;
+        line-height: 1.3;
+        font-weight: 600;
+      }
+
+      .field {
+        display: block;
+        margin-bottom: 25px;
+      }
+
+      .field-label {
+        display: block;
+        margin-bottom: 8px;
+        color: #444;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .field-help {
+        display: block;
+        margin-top: 7px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .number-input {
+        width: 100%;
+        height: 54px;
+        padding: 0 12px;
+        border: 1px solid #898989;
+        border-radius: 2px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 24px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .number-input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+
+      .primary-action {
+        min-height: 46px;
+        padding: 0 16px;
+        border: 1px solid var(--ink);
+        border-radius: 2px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .primary-action:hover {
+        background: #333;
+      }
+
+      .form-error {
+        min-height: 21px;
+        margin: 10px 0 0;
+        color: #a32116;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .definition {
+        margin-top: auto;
+        padding-top: 26px;
+        color: #4a4a4a;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+
+      .definition strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .diagram-panel {
+        min-width: 0;
+        padding: 24px 20px 21px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .diagram-heading {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 13px;
+        text-align: center;
+      }
+
+      .equation {
+        font-size: 23px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pattern-description {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .diagram {
+        display: block;
+        width: min(100%, 590px);
+        max-height: min(65vh, 590px);
+        margin: 4px auto 0;
+        overflow: visible;
+        animation: diagram-arrive 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes diagram-arrive {
+        from {
+          opacity: 0.55;
+          transform: scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .diagram-caption {
+        width: 100%;
+        min-height: 37px;
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: #4a4a4a;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+      }
+
+      .caption-label {
+        color: var(--muted);
+      }
+
+      .interval-list {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .output-tools {
+        width: 100%;
+        margin-top: 12px;
+        padding-top: 15px;
+        border-top: 1px solid #e4e4e4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        flex-wrap: wrap;
+      }
+
+      .text-action {
+        min-height: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 2px;
+        background: transparent;
+        color: #242424;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .text-action:hover {
+        background: #f0f0f0;
+      }
+
+      .tool-divider {
+        width: 1px;
+        height: 18px;
+        background: var(--rule);
+      }
+
+      .status-message {
+        min-height: 20px;
+        margin: 7px 0 0;
+        color: #315a35;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .page-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      @media (max-width: 760px) {
+        .page {
+          padding: 23px 22px 18px;
+        }
+
+        .masthead {
+          padding-bottom: 19px;
+        }
+
+        .masthead-note {
+          max-width: 120px;
+          text-align: right;
+        }
+
+        .intro {
+          padding: 27px 0 23px;
+        }
+
+        .workspace {
+          min-height: 0;
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          padding: 23px 0 20px;
+          border-right: 0;
+          border-bottom: 1px solid var(--rule);
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 17px;
+          align-items: end;
+        }
+
+        .controls h2,
+        .form-error,
+        .definition {
+          grid-column: 1 / -1;
+        }
+
+        .controls h2 {
+          margin-bottom: 19px;
+        }
+
+        .field {
+          margin-bottom: 15px;
+        }
+
+        .primary-action {
+          grid-column: 1 / -1;
+        }
+
+        .form-error {
+          margin-bottom: 0;
+        }
+
+        .definition {
+          margin-top: 6px;
+          padding-top: 12px;
+        }
+
+        .diagram-panel {
+          padding: 21px 0 17px;
+        }
+
+        .diagram {
+          width: min(100%, 520px);
+          max-height: none;
+        }
+
+        .page-footer {
+          flex-direction: column;
+          gap: 4px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .page {
+          padding-right: 16px;
+          padding-left: 16px;
+        }
+
+        .wordmark {
+          gap: 8px;
+          font-size: 11px;
+        }
+
+        .diagram-heading {
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <header class="masthead">
+        <div class="wordmark"><span class="mark" aria-hidden="true"></span> Euclidean rhythm plotter</div>
+        <div class="masthead-note">A visual tool for rhythmic patterns</div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Euclidean rhythms</h1>
+        <p>See how K hits divide N equal steps around a cycle.</p>
+      </section>
+
+      <section class="workspace" aria-label="Rhythm generator">
+        <form class="controls" id="rhythm-form" novalidate>
+          <h2>Choose the rhythm</h2>
+          <label class="field" for="hits">
+            <span class="field-label">K · number of hits</span>
+            <input class="number-input" id="hits" name="hits" type="number" inputmode="numeric" min="0" max="32" step="1" value="5" aria-describedby="hits-help">
+            <span class="field-help" id="hits-help">The filled points in the cycle.</span>
+          </label>
+          <label class="field" for="steps">
+            <span class="field-label">N · number of steps</span>
+            <input class="number-input" id="steps" name="steps" type="number" inputmode="numeric" min="1" max="32" step="1" value="16" aria-describedby="steps-help">
+            <span class="field-help" id="steps-help">The total points around the circle (1–32).</span>
+          </label>
+          <button class="primary-action" type="submit">Generate diagram</button>
+          <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+          <p class="definition"><strong>Euclidean rhythm</strong><br>Hits are spaced as evenly as possible across the steps, then shown in a repeating cycle.</p>
+        </form>
+
+        <section class="diagram-panel" aria-label="Generated rhythm diagram">
+          <div class="diagram-heading">
+            <div class="equation" id="equation">E(5, 16)</div>
+            <div class="pattern-description" id="pattern-description">5 hits across 16 steps</div>
+          </div>
+          <svg class="diagram" id="diagram" viewBox="0 0 640 640" role="img" aria-labelledby="diagram-title diagram-description"></svg>
+          <div class="diagram-caption" id="diagram-caption">
+            <span class="caption-label">Intervals between hits</span>
+            <span class="interval-list" id="interval-list">3 · 3 · 3 · 3 · 4</span>
+          </div>
+          <div class="output-tools" aria-label="Image options">
+            <button class="text-action" id="toggle-intervals" type="button" aria-pressed="true">Hide interval counts</button>
+            <span class="tool-divider" aria-hidden="true"></span>
+            <button class="text-action" id="download-svg" type="button">Download SVG</button>
+            <button class="text-action" id="download-png" type="button">Download PNG</button>
+          </div>
+          <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span>Each point marks one step; filled points mark hits.</span>
+        <span>Diagram labels begin at step 0.</span>
+      </footer>
+    </main>
+
+    <script>
+      (() => {
+        const form = document.querySelector("#rhythm-form");
+        const hitsInput = document.querySelector("#hits");
+        const stepsInput = document.querySelector("#steps");
+        const diagram = document.querySelector("#diagram");
+        const equation = document.querySelector("#equation");
+        const description = document.querySelector("#pattern-description");
+        const intervalList = document.querySelector("#interval-list");
+        const caption = document.querySelector("#diagram-caption");
+        const toggleIntervals = document.querySelector("#toggle-intervals");
+        const formError = document.querySelector("#form-error");
+        const statusMessage = document.querySelector("#status-message");
+        let showIntervals = true;
+        let currentPattern = { hits: 5, steps: 16 };
+
+        const svgElement = (name, attributes = {}) => {
+          const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+          for (const [key, value] of Object.entries(attributes)) {
+            element.setAttribute(key, String(value));
+          }
+          return element;
+        };
+
+        const makePattern = (hits, steps) => {
+          if (hits === 0) return Array(steps).fill(false);
+          if (hits === steps) return Array(steps).fill(true);
+
+          const unrotated = Array.from(
+            { length: steps },
+            (_, index) => Math.floor((index + 1) * hits / steps) > Math.floor(index * hits / steps)
+          );
+          const firstHit = unrotated.indexOf(true);
+          return unrotated.map((_, index) => unrotated[(index + firstHit) % steps]);
+        };
+
+        const getIntervals = (pattern) => {
+          const positions = pattern.flatMap((isHit, index) => isHit ? [index] : []);
+          if (positions.length === 0) return [];
+          if (positions.length === 1) return [pattern.length];
+          return positions.map((position, index) => {
+            const next = positions[(index + 1) % positions.length];
+            return (next - position + pattern.length) % pattern.length;
+          });
+        };
+
+        const addText = (parent, text, attributes) => {
+          const node = svgElement("text", attributes);
+          node.textContent = text;
+          parent.append(node);
+          return node;
+        };
+
+        const drawDiagram = (hits, steps, pattern, intervals) => {
+          diagram.replaceChildren();
+          diagram.setAttribute("aria-label", `Euclidean rhythm E(${hits}, ${steps}) with ${hits} hits across ${steps} steps`);
+
+          const title = svgElement("title", { id: "diagram-title" });
+          title.textContent = `Euclidean rhythm E(${hits}, ${steps})`;
+          const descriptionNode = svgElement("desc", { id: "diagram-description" });
+          descriptionNode.textContent = `${hits} filled hit points distributed as evenly as possible among ${steps} numbered steps around a circle.`;
+          diagram.append(title, descriptionNode);
+
+          const center = 320;
+          const radius = 208;
+          const labelRadius = 250;
+          const points = Array.from({ length: steps }, (_, index) => {
+            const angle = -Math.PI / 2 + index * 2 * Math.PI / steps;
+            return {
+              x: center + radius * Math.cos(angle),
+              y: center + radius * Math.sin(angle),
+              labelX: center + labelRadius * Math.cos(angle),
+              labelY: center + labelRadius * Math.sin(angle),
+              hit: pattern[index]
+            };
+          });
+
+          diagram.append(svgElement("rect", { x: 0, y: 0, width: 640, height: 640, fill: "#fff" }));
+
+          const perimeter = svgElement("polygon", {
+            points: points.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" "),
+            fill: "none",
+            stroke: "#777",
+            "stroke-width": 1.3,
+            "vector-effect": "non-scaling-stroke"
+          });
+          diagram.append(perimeter);
+
+          const hitIndices = pattern.flatMap((isHit, index) => isHit ? [index] : []);
+          const chords = svgElement("g", {
+            fill: "none",
+            stroke: "#191919",
+            "stroke-width": 3.2,
+            "stroke-linecap": "round",
+            "vector-effect": "non-scaling-stroke"
+          });
+          hitIndices.forEach((index, hitIndex) => {
+            if (hitIndices.length < 2) return;
+            const start = points[index];
+            const end = points[hitIndices[(hitIndex + 1) % hitIndices.length]];
+            chords.append(svgElement("line", {
+              x1: start.x.toFixed(2),
+              y1: start.y.toFixed(2),
+              x2: end.x.toFixed(2),
+              y2: end.y.toFixed(2)
+            }));
+          });
+          diagram.append(chords);
+
+          if (showIntervals && intervals.length > 1) {
+            const intervalLabels = svgElement("g", {
+              fill: "#333",
+              "font-family": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+              "font-size": Math.max(14, 21 - steps * 0.2),
+              "text-anchor": "middle",
+              "dominant-baseline": "central"
+            });
+            hitIndices.forEach((index, hitIndex) => {
+              const start = points[index];
+              const end = points[hitIndices[(hitIndex + 1) % hitIndices.length]];
+              const midX = (start.x + end.x) / 2;
+              const midY = (start.y + end.y) / 2;
+              const towardCenter = Math.hypot(center - midX, center - midY) || 1;
+              const offset = 13;
+              addText(intervalLabels, String(intervals[hitIndex]), {
+                x: (midX + (center - midX) / towardCenter * offset).toFixed(2),
+                y: (midY + (center - midY) / towardCenter * offset).toFixed(2)
+              });
+            });
+            diagram.append(intervalLabels);
+          }
+
+          const nodes = svgElement("g", {
+            stroke: "#191919",
+            "stroke-width": 1.6,
+            "vector-effect": "non-scaling-stroke"
+          });
+          points.forEach(({ x, y, hit }) => {
+            nodes.append(svgElement("circle", {
+              cx: x.toFixed(2),
+              cy: y.toFixed(2),
+              r: hit ? 9.5 : 8.2,
+              fill: hit ? "#191919" : "#fff"
+            }));
+          });
+          diagram.append(nodes);
+
+          const labels = svgElement("g", {
+            fill: "#202020",
+            "font-family": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+            "font-size": Math.max(14, 22 - steps * 0.22),
+            "font-weight": 400,
+            "text-anchor": "middle",
+            "dominant-baseline": "central"
+          });
+          points.forEach(({ labelX, labelY }, index) => {
+            addText(labels, String(index), {
+              x: labelX.toFixed(2),
+              y: labelY.toFixed(2)
+            });
+          });
+          diagram.append(labels);
+        };
+
+        const render = (hits, steps) => {
+          const pattern = makePattern(hits, steps);
+          const intervals = getIntervals(pattern);
+          currentPattern = { hits, steps };
+          equation.textContent = `E(${hits}, ${steps})`;
+          description.textContent = `${hits} ${hits === 1 ? "hit" : "hits"} across ${steps} ${steps === 1 ? "step" : "steps"}`;
+          intervalList.textContent = intervals.length > 0 ? intervals.join(" · ") : "No active hits";
+          intervalList.hidden = intervals.length === 0;
+          caption.hidden = intervals.length === 0;
+          drawDiagram(hits, steps, pattern, intervals);
+          statusMessage.textContent = "";
+          formError.textContent = "";
+        };
+
+        const readForm = () => {
+          const hits = Number(hitsInput.value);
+          const steps = Number(stepsInput.value);
+          if (!Number.isInteger(steps) || steps < 1 || steps > 32) {
+            return { error: "N must be a whole number from 1 to 32." };
+          }
+          if (!Number.isInteger(hits) || hits < 0 || hits > steps) {
+            return { error: `K must be a whole number from 0 to ${steps}.` };
+          }
+          return { hits, steps };
+        };
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const result = readForm();
+          if (result.error) {
+            formError.textContent = result.error;
+            statusMessage.textContent = "";
+            return;
+          }
+          render(result.hits, result.steps);
+        });
+
+        toggleIntervals.addEventListener("click", () => {
+          showIntervals = !showIntervals;
+          toggleIntervals.setAttribute("aria-pressed", String(showIntervals));
+          toggleIntervals.textContent = showIntervals ? "Hide interval counts" : "Show interval counts";
+          const { hits, steps } = currentPattern;
+          drawDiagram(hits, steps, makePattern(hits, steps), getIntervals(makePattern(hits, steps)));
+        });
+
+        const downloadFile = (blob, filename) => {
+          const link = document.createElement("a");
+          const url = URL.createObjectURL(blob);
+          link.href = url;
+          link.download = filename;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+
+        document.querySelector("#download-svg").addEventListener("click", () => {
+          const copy = diagram.cloneNode(true);
+          copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+          copy.setAttribute("width", "640");
+          copy.setAttribute("height", "640");
+          const source = new XMLSerializer().serializeToString(copy);
+          downloadFile(new Blob([source], { type: "image/svg+xml;charset=utf-8" }), `euclidean-rhythm-E-${currentPattern.hits}-${currentPattern.steps}.svg`);
+          statusMessage.textContent = "SVG diagram downloaded.";
+        });
+
+        document.querySelector("#download-png").addEventListener("click", () => {
+          const copy = diagram.cloneNode(true);
+          copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+          copy.setAttribute("width", "1280");
+          copy.setAttribute("height", "1280");
+          const source = new XMLSerializer().serializeToString(copy);
+          const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+          const image = new Image();
+          const objectUrl = URL.createObjectURL(svgBlob);
+          image.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 1280;
+            canvas.height = 1280;
+            const context = canvas.getContext("2d");
+            if (!context) {
+              URL.revokeObjectURL(objectUrl);
+              statusMessage.textContent = "Could not create the PNG. Try downloading the SVG instead.";
+              return;
+            }
+            context.fillStyle = "#fff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(objectUrl);
+            canvas.toBlob((blob) => {
+              if (!blob) {
+                statusMessage.textContent = "Could not create the PNG. Try downloading the SVG instead.";
+                return;
+              }
+              downloadFile(blob, `euclidean-rhythm-E-${currentPattern.hits}-${currentPattern.steps}.png`);
+              statusMessage.textContent = "PNG diagram downloaded.";
+            }, "image/png");
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            statusMessage.textContent = "Could not create the PNG. Try downloading the SVG instead.";
+          };
+          image.src = objectUrl;
+        });
+
+        render(5, 16);
+      })();
+    </script>
+  </body>
+</html>
