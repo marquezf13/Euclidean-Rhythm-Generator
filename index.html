@@ -1,9 +1,9 @@
 <!--
-THESIS: A Euclidean rhythm is easiest to explain when its hit distribution is visible at a glance; this tool replaces abstract-only notation with a numbered circular plot.
+THESIS: A Euclidean rhythm is easiest to explain when its hit distribution is visible at a glance and can be heard; this tool pairs a numbered circular plot with optional synthesized playback.
 OWN-WORLD: White mathematical figure, black and graphite strokes, numbered circular nodes, filled hits, and bold connecting chords.
 STORY: Set K hits and N steps, generate the evenly distributed cycle, inspect its interval counts, and save the diagram for a written explanation.
-FIRST VIEWPORT: A compact title and two-column workspace; K and N controls occupy the left rail while a large, centered, numbered rhythm diagram leads the right.
-FORM: A focused image-making tool, not a sequencer; the diagram is the primary content and the controls stay quiet and legible.
+FIRST VIEWPORT: A compact title and two-column workspace; K/N and playback controls occupy the left rail while a large, centered, numbered rhythm diagram leads the right.
+FORM: A focused diagram maker with optional browser-synthesized playback; the diagram remains primary and sound controls stay compact and legible.
 -->
 <!doctype html>
 <html lang="en">
@@ -42,6 +42,10 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
       button,
       input {
+        font: inherit;
+      }
+
+      select {
         font: inherit;
       }
 
@@ -188,7 +192,19 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
         font-variant-numeric: tabular-nums;
       }
 
+      .select-input {
+        width: 100%;
+        height: 46px;
+        padding: 0 11px;
+        border: 1px solid #898989;
+        border-radius: 2px;
+        background: #fff;
+        color: var(--ink);
+        font-size: 14px;
+      }
+
       .number-input:focus-visible,
+      .select-input:focus-visible,
       button:focus-visible {
         outline: 3px solid var(--focus);
         outline-offset: 3px;
@@ -208,6 +224,66 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
       .primary-action:hover {
         background: #333;
+      }
+
+      .playback-settings {
+        margin-top: 24px;
+        padding-top: 21px;
+        border-top: 1px solid var(--rule);
+      }
+
+      .playback-settings h3 {
+        margin: 0 0 16px;
+        font-size: 15px;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+
+      .playback-settings .field {
+        margin-bottom: 15px;
+      }
+
+      .tempo-input {
+        height: 44px;
+        font-size: 18px;
+      }
+
+      .playback-actions {
+        display: flex;
+        gap: 9px;
+      }
+
+      .playback-actions .primary-action {
+        flex: 1;
+      }
+
+      .stop-action {
+        min-width: 78px;
+        min-height: 46px;
+        padding: 0 13px;
+        border: 1px solid #898989;
+        border-radius: 2px;
+        background: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .stop-action:hover:not(:disabled) {
+        background: #f0f0f0;
+      }
+
+      .playback-actions button:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      .playback-status {
+        min-height: 34px;
+        margin: 9px 0 0;
+        color: #444;
+        font-size: 12px;
+        line-height: 1.45;
       }
 
       .form-error {
@@ -345,6 +421,14 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
         text-align: center;
       }
 
+      #diagram .playhead {
+        fill: none;
+        stroke: var(--focus);
+        stroke-width: 2.5;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+
       .page-footer {
         display: flex;
         justify-content: space-between;
@@ -401,6 +485,9 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
         .controls h2,
         .form-error,
+        .playback-settings,
+        .playback-actions,
+        .playback-status,
         .definition {
           grid-column: 1 / -1;
         }
@@ -415,6 +502,10 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
         .primary-action {
           grid-column: 1 / -1;
+        }
+
+        .playback-settings {
+          margin-top: 8px;
         }
 
         .form-error {
@@ -487,6 +578,30 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
           </label>
           <button class="primary-action" type="submit">Generate diagram</button>
           <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
+            <section class="playback-settings" aria-labelledby="playback-title">
+              <h3 id="playback-title">Play this rhythm</h3>
+              <label class="field" for="instrument">
+                <span class="field-label">Instrument</span>
+                <select class="select-input" id="instrument" name="instrument">
+                  <option value="kick">Kick drum</option>
+                  <option value="snare">Snare drum</option>
+                  <option value="hat">Closed hi-hat</option>
+                  <option value="woodblock">Woodblock</option>
+                  <option value="clave">Clave</option>
+                  <option value="bass">Bass synth</option>
+                </select>
+              </label>
+              <label class="field" for="tempo">
+                <span class="field-label">Tempo · pulses per minute</span>
+                <input class="number-input tempo-input" id="tempo" name="tempo" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-describedby="tempo-help">
+                <span class="field-help" id="tempo-help">One cycle step plays on each pulse (40–240).</span>
+              </label>
+              <div class="playback-actions">
+                <button class="primary-action" id="play-rhythm" type="button">Play rhythm</button>
+                <button class="stop-action" id="stop-rhythm" type="button" disabled>Stop</button>
+              </div>
+              <p class="playback-status" id="playback-status" role="status" aria-live="polite"></p>
+            </section>
           <p class="definition"><strong>Euclidean rhythm</strong><br>Hits are spaced as evenly as possible across the steps, then shown in a repeating cycle.</p>
         </form>
 
@@ -529,8 +644,22 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
         const toggleIntervals = document.querySelector("#toggle-intervals");
         const formError = document.querySelector("#form-error");
         const statusMessage = document.querySelector("#status-message");
+        const instrumentInput = document.querySelector("#instrument");
+        const tempoInput = document.querySelector("#tempo");
+        const playButton = document.querySelector("#play-rhythm");
+        const stopButton = document.querySelector("#stop-rhythm");
+        const playbackStatus = document.querySelector("#playback-status");
         let showIntervals = true;
         let currentPattern = { hits: 5, steps: 16 };
+        let audioContext = null;
+        let noiseBuffer = null;
+        let scheduler = null;
+        let isPlaying = false;
+        let nextStepIndex = 0;
+        let nextStepTime = 0;
+        let scheduledPattern = [];
+        const activeSources = new Set();
+        const playheadTimers = new Set();
 
         const svgElement = (name, attributes = {}) => {
           const element = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -653,12 +782,13 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
             "stroke-width": 1.6,
             "vector-effect": "non-scaling-stroke"
           });
-          points.forEach(({ x, y, hit }) => {
+          points.forEach(({ x, y, hit }, index) => {
             nodes.append(svgElement("circle", {
               cx: x.toFixed(2),
               cy: y.toFixed(2),
               r: hit ? 9.5 : 8.2,
-              fill: hit ? "#191919" : "#fff"
+              fill: hit ? "#191919" : "#fff",
+              "data-step": index
             }));
           });
           diagram.append(nodes);
@@ -680,10 +810,202 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
           diagram.append(labels);
         };
 
+        const setPlayhead = (stepIndex) => {
+          diagram.querySelector("#playhead")?.remove();
+          if (stepIndex === null) return;
+          const point = diagram.querySelector(`[data-step="${stepIndex}"]`);
+          if (!point) return;
+          diagram.append(svgElement("circle", {
+            id: "playhead",
+            class: "playhead",
+            cx: point.getAttribute("cx"),
+            cy: point.getAttribute("cy"),
+            r: 16
+          }));
+        };
+
+        const createNoiseBuffer = (context) => {
+          const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+          const samples = buffer.getChannelData(0);
+          for (let index = 0; index < samples.length; index += 1) {
+            samples[index] = Math.random() * 2 - 1;
+          }
+          return buffer;
+        };
+
+        const makeEnvelope = (context, startTime, duration, peak, destination = context.destination) => {
+          const gain = context.createGain();
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.exponentialRampToValueAtTime(peak, startTime + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+          gain.connect(destination);
+          return gain;
+        };
+
+        const playOscillator = (context, time, { frequency, endFrequency, type = "sine", duration, volume }) => {
+          const oscillator = context.createOscillator();
+          const envelope = makeEnvelope(context, time, duration, volume);
+          oscillator.type = type;
+          oscillator.frequency.setValueAtTime(frequency, time);
+          if (endFrequency) {
+            oscillator.frequency.exponentialRampToValueAtTime(endFrequency, time + Math.min(duration, 0.13));
+          }
+          oscillator.connect(envelope);
+          activeSources.add(oscillator);
+          oscillator.onended = () => activeSources.delete(oscillator);
+          oscillator.start(time);
+          oscillator.stop(time + duration + 0.01);
+        };
+
+        const playNoise = (context, time, { duration, volume, cutoff }) => {
+          const source = context.createBufferSource();
+          const filter = context.createBiquadFilter();
+          const envelope = makeEnvelope(context, time, duration, volume);
+          source.buffer = noiseBuffer;
+          filter.type = "highpass";
+          filter.frequency.setValueAtTime(cutoff, time);
+          source.connect(filter);
+          filter.connect(envelope);
+          activeSources.add(source);
+          source.onended = () => activeSources.delete(source);
+          source.start(time);
+          source.stop(time + duration + 0.01);
+        };
+
+        const playInstrument = (context, time, instrument) => {
+          switch (instrument) {
+            case "kick":
+              playOscillator(context, time, {
+                frequency: 155, endFrequency: 48, duration: 0.2, volume: 0.8
+              });
+              break;
+            case "snare":
+              playNoise(context, time, { duration: 0.16, volume: 0.34, cutoff: 1400 });
+              playOscillator(context, time, {
+                frequency: 185, duration: 0.11, volume: 0.28
+              });
+              break;
+            case "hat":
+              playNoise(context, time, { duration: 0.055, volume: 0.28, cutoff: 7200 });
+              break;
+            case "woodblock":
+              playOscillator(context, time, {
+                frequency: 820, endFrequency: 590, type: "triangle", duration: 0.075, volume: 0.36
+              });
+              break;
+            case "clave":
+              playOscillator(context, time, {
+                frequency: 2100, endFrequency: 1550, type: "sine", duration: 0.045, volume: 0.32
+              });
+              break;
+            case "bass":
+              playOscillator(context, time, {
+                frequency: 92, endFrequency: 68, type: "triangle", duration: 0.24, volume: 0.52
+              });
+              break;
+            default:
+              throw new Error("Select an available instrument to play the rhythm.");
+          }
+        };
+
+        const stopPlayback = () => {
+          isPlaying = false;
+          if (scheduler !== null) {
+            window.clearInterval(scheduler);
+            scheduler = null;
+          }
+          for (const timer of playheadTimers) {
+            window.clearTimeout(timer);
+          }
+          playheadTimers.clear();
+          if (audioContext) {
+            for (const source of activeSources) {
+              source.stop(audioContext.currentTime);
+            }
+          }
+          activeSources.clear();
+          setPlayhead(null);
+          playButton.disabled = false;
+          stopButton.disabled = true;
+          playbackStatus.textContent = "Playback stopped.";
+        };
+
+        const scheduleSteps = () => {
+          if (!audioContext || audioContext.state !== "running") {
+            stopPlayback();
+            playbackStatus.textContent = "Playback paused because the browser suspended audio. Select Play rhythm to resume.";
+            return;
+          }
+
+          const lookAhead = 0.12;
+          while (nextStepTime < audioContext.currentTime + lookAhead) {
+            const stepIndex = nextStepIndex;
+            const stepTime = nextStepTime;
+            if (scheduledPattern[stepIndex]) {
+              playInstrument(audioContext, stepTime, instrumentInput.value);
+            }
+            const delay = Math.max(0, (stepTime - audioContext.currentTime) * 1000);
+            const timer = window.setTimeout(() => {
+              playheadTimers.delete(timer);
+              if (!isPlaying) return;
+              setPlayhead(stepIndex);
+              playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · step ${stepIndex} of ${currentPattern.steps - 1}`;
+            }, delay);
+            playheadTimers.add(timer);
+            nextStepIndex = (stepIndex + 1) % scheduledPattern.length;
+            nextStepTime += 60 / Number(tempoInput.value);
+          }
+        };
+
+        const startPlayback = async () => {
+          const tempo = Number(tempoInput.value);
+          if (!Number.isInteger(tempo) || tempo < 40 || tempo > 240) {
+            playbackStatus.textContent = "Choose a whole-number tempo from 40 to 240 pulses per minute.";
+            tempoInput.focus();
+            return;
+          }
+
+          if (!("AudioContext" in window)) {
+            playbackStatus.textContent = "This browser does not support audio playback. Try a current version of Chrome, Firefox, Safari, or Edge.";
+            return;
+          }
+
+          playButton.disabled = true;
+          playbackStatus.textContent = "Starting audio…";
+          try {
+            if (!audioContext) {
+              audioContext = new window.AudioContext();
+              noiseBuffer = createNoiseBuffer(audioContext);
+            }
+            await audioContext.resume();
+            if (audioContext.state !== "running") {
+              stopPlayback();
+              playbackStatus.textContent = "Audio is unavailable. Check your browser's sound permissions and try again.";
+              return;
+            }
+
+            scheduledPattern = makePattern(currentPattern.hits, currentPattern.steps);
+            nextStepIndex = 0;
+            nextStepTime = audioContext.currentTime + 0.05;
+            isPlaying = true;
+            stopButton.disabled = false;
+            formError.textContent = "";
+            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempo} pulses per minute`;
+            scheduleSteps();
+            scheduler = window.setInterval(scheduleSteps, 25);
+          } catch (error) {
+            stopPlayback();
+            playbackStatus.textContent = error instanceof Error
+              ? `Audio could not start: ${error.message}`
+              : "Audio could not start. Check your browser's sound settings and try again.";
+          }
+        };
+
         const render = (hits, steps) => {
           const pattern = makePattern(hits, steps);
           const intervals = getIntervals(pattern);
           currentPattern = { hits, steps };
+          playbackStatus.textContent = "";
           equation.textContent = `E(${hits}, ${steps})`;
           description.textContent = `${hits} ${hits === 1 ? "hit" : "hits"} across ${steps} ${steps === 1 ? "step" : "steps"}`;
           intervalList.textContent = intervals.length > 0 ? intervals.join(" · ") : "No active hits";
@@ -714,7 +1036,16 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
             statusMessage.textContent = "";
             return;
           }
+          if (isPlaying) stopPlayback();
           render(result.hits, result.steps);
+        });
+
+        playButton.addEventListener("click", startPlayback);
+        stopButton.addEventListener("click", stopPlayback);
+        instrumentInput.addEventListener("change", () => {
+          if (isPlaying) {
+            playbackStatus.textContent = `Instrument changed to ${instrumentInput.selectedOptions[0].text}.`;
+          }
         });
 
         toggleIntervals.addEventListener("click", () => {
@@ -722,7 +1053,8 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
           toggleIntervals.setAttribute("aria-pressed", String(showIntervals));
           toggleIntervals.textContent = showIntervals ? "Hide interval counts" : "Show interval counts";
           const { hits, steps } = currentPattern;
-          drawDiagram(hits, steps, makePattern(hits, steps), getIntervals(makePattern(hits, steps)));
+          const pattern = makePattern(hits, steps);
+          drawDiagram(hits, steps, pattern, getIntervals(pattern));
         });
 
         const downloadFile = (blob, filename) => {
@@ -738,6 +1070,7 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
         document.querySelector("#download-svg").addEventListener("click", () => {
           const copy = diagram.cloneNode(true);
+          copy.querySelector("#playhead")?.remove();
           copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
           copy.setAttribute("width", "640");
           copy.setAttribute("height", "640");
@@ -748,6 +1081,7 @@ FORM: A focused image-making tool, not a sequencer; the diagram is the primary c
 
         document.querySelector("#download-png").addEventListener("click", () => {
           const copy = diagram.cloneNode(true);
+          copy.querySelector("#playhead")?.remove();
           copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
           copy.setAttribute("width", "1280");
           copy.setAttribute("height", "1280");

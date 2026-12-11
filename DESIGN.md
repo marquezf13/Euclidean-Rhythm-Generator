@@ -25,8 +25,8 @@ The image is a square SVG with a centered polygonal perimeter. Step labels sit o
 
 ## Layout
 
-Present K and N inputs before the diagram on narrow screens and beside it on wider screens. The diagram remains the largest object in the workspace. Keep controls, captions, and export actions simple and legible without enclosing the image in a decorative card.
+Present K and N inputs before the diagram on narrow screens and beside it on wider screens. The diagram remains the largest object in the workspace. Keep playback controls, captions, and export actions simple and legible without enclosing the image in a decorative card.
 
 ## Interaction
 
-Generate on explicit form submission, validate whole-number values with `0 <= K <= N` and `1 <= N <= 32`, and announce errors and export results accessibly. Let readers show or hide interval counts. Export the current diagram as SVG or a 1280-by-1280 PNG. Audio playback is outside the first-version scope.
+Generate on explicit form submission, validate whole-number values with `0 <= K <= N` and `1 <= N <= 32`, and announce errors and export results accessibly. Let readers show or hide interval counts. Export the current diagram as SVG or a 1280-by-1280 PNG. Playback is optional, uses synthesized Web Audio instruments, and marks the active step on the diagram without including the playhead in exported images.

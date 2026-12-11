@@ -16,7 +16,7 @@ Generate a circular diagram from a Euclidean rhythm's hit count K and step count
 
 ## Positioning
 
-A focused visual aid for explaining rhythmic patterns mathematically, rather than a sound-first rhythm sequencer.
+A focused visual aid for explaining rhythmic patterns mathematically, with optional sound playback to demonstrate how the pattern feels as a repeating cycle.
 
 ## Operating Context
 
@@ -24,9 +24,9 @@ The author uses diagrams to demonstrate examples such as E(5,16) in a math IA. R
 
 ## Capabilities and Constraints
 
-- The first version takes K and N and generates a circular diagram.
-- Initial scope is static visual output for a reader; playback is not needed now.
-- Image export is appropriate to the use case. The exact export formats are an implementation decision.
+- The tool takes K and N and generates a circular diagram.
+- Users can play the rhythm with a selectable synthesized instrument and adjustable tempo.
+- Image export is appropriate to the use case; the tool provides SVG and PNG output.
 
 ## Evidence on Hand
 
@@ -37,4 +37,4 @@ The author uses diagrams to demonstrate examples such as E(5,16) in a math IA. R
 
 - Make the distribution of hits around the cycle immediately legible.
 - Keep diagrams useful in a mathematical written explanation.
-- Prioritize clean, portable image output over sound playback.
+- Keep both the image and optional playback useful in a written math explanation.
