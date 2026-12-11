@@ -7,11 +7,11 @@ A small, browser-based tool for making circular diagrams of Euclidean rhythms. C
 1. Enter `K`, the number of hits, and `N`, the number of steps.
 2. Select **Generate diagram**.
 3. Optionally hide the interval counts.
-4. Optionally select an instrument and tempo, then choose **Play rhythm**. Stop playback at any time.
+4. Optionally select an instrument and BPM, enable hi-hat on rests, then choose **Play rhythm**. Stop playback at any time.
 5. Download the image as SVG (scalable) or PNG (1280 × 1280).
 
 `K` must be a whole number from `0` to `N`; `N` must be from `1` to `32`. Step labels start at `0`.
-Playback is synthesized in your browser and includes kick, snare, closed hi-hat, woodblock, clave, and bass sounds. Each step is one tempo pulse. No audio files or server-side audio processing are required.
+Playback is synthesized in your browser and includes kick, snare, closed hi-hat, woodblock, clave, and bass sounds. Tempo is measured in beats per minute; each diagram step is a 16th note, so four steps make one beat. When enabled, hi-hat plays on every step without a hit. No audio files or server-side audio processing are required.
 
 ## Run on GitHub Pages
 

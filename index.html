@@ -243,6 +243,25 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
         margin-bottom: 15px;
       }
 
+      .checkbox-field {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 0 15px;
+        color: #333;
+        font-size: 13px;
+        line-height: 1.45;
+        cursor: pointer;
+      }
+
+      .checkbox-field input {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 auto;
+        margin: 0;
+        accent-color: var(--ink);
+      }
+
       .tempo-input {
         height: 44px;
         font-size: 18px;
@@ -578,30 +597,34 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
           </label>
           <button class="primary-action" type="submit">Generate diagram</button>
           <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
-            <section class="playback-settings" aria-labelledby="playback-title">
-              <h3 id="playback-title">Play this rhythm</h3>
-              <label class="field" for="instrument">
-                <span class="field-label">Instrument</span>
-                <select class="select-input" id="instrument" name="instrument">
-                  <option value="kick">Kick drum</option>
-                  <option value="snare">Snare drum</option>
-                  <option value="hat">Closed hi-hat</option>
-                  <option value="woodblock">Woodblock</option>
-                  <option value="clave">Clave</option>
-                  <option value="bass">Bass synth</option>
-                </select>
-              </label>
-              <label class="field" for="tempo">
-                <span class="field-label">Tempo · pulses per minute</span>
-                <input class="number-input tempo-input" id="tempo" name="tempo" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-describedby="tempo-help">
-                <span class="field-help" id="tempo-help">One cycle step plays on each pulse (40–240).</span>
-              </label>
-              <div class="playback-actions">
-                <button class="primary-action" id="play-rhythm" type="button">Play rhythm</button>
-                <button class="stop-action" id="stop-rhythm" type="button" disabled>Stop</button>
-              </div>
-              <p class="playback-status" id="playback-status" role="status" aria-live="polite"></p>
-            </section>
+          <section class="playback-settings" aria-labelledby="playback-title">
+            <h3 id="playback-title">Play this rhythm</h3>
+            <label class="field" for="instrument">
+              <span class="field-label">Instrument</span>
+              <select class="select-input" id="instrument" name="instrument">
+                <option value="kick">Kick drum</option>
+                <option value="snare">Snare drum</option>
+                <option value="hat">Closed hi-hat</option>
+                <option value="woodblock">Woodblock</option>
+                <option value="clave">Clave</option>
+                <option value="bass">Bass synth</option>
+              </select>
+            </label>
+            <label class="field" for="tempo">
+              <span class="field-label">Tempo · BPM</span>
+              <input class="number-input tempo-input" id="tempo" name="tempo" type="number" inputmode="numeric" min="40" max="240" step="1" value="120" aria-describedby="tempo-help">
+              <span class="field-help" id="tempo-help">Each step is a 16th note (four per beat, 40–240 BPM).</span>
+            </label>
+            <label class="checkbox-field" for="hat-rests">
+              <input id="hat-rests" name="hat-rests" type="checkbox">
+              <span>Play a hi-hat on every rest</span>
+            </label>
+            <div class="playback-actions">
+              <button class="primary-action" id="play-rhythm" type="button">Play rhythm</button>
+              <button class="stop-action" id="stop-rhythm" type="button" disabled>Stop</button>
+            </div>
+            <p class="playback-status" id="playback-status" role="status" aria-live="polite"></p>
+          </section>
           <p class="definition"><strong>Euclidean rhythm</strong><br>Hits are spaced as evenly as possible across the steps, then shown in a repeating cycle.</p>
         </form>
 
@@ -646,6 +669,7 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
         const statusMessage = document.querySelector("#status-message");
         const instrumentInput = document.querySelector("#instrument");
         const tempoInput = document.querySelector("#tempo");
+        const hatRestsInput = document.querySelector("#hat-rests");
         const playButton = document.querySelector("#play-rhythm");
         const stopButton = document.querySelector("#stop-rhythm");
         const playbackStatus = document.querySelector("#playback-status");
@@ -937,30 +961,39 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
             return;
           }
 
+          const tempo = Number(tempoInput.value);
+          if (!Number.isInteger(tempo) || tempo < 40 || tempo > 240) {
+            stopPlayback();
+            playbackStatus.textContent = "Choose a whole-number tempo from 40 to 240 BPM.";
+            tempoInput.focus();
+            return;
+          }
+
           const lookAhead = 0.12;
           while (nextStepTime < audioContext.currentTime + lookAhead) {
             const stepIndex = nextStepIndex;
             const stepTime = nextStepTime;
             if (scheduledPattern[stepIndex]) {
               playInstrument(audioContext, stepTime, instrumentInput.value);
+            } else if (hatRestsInput.checked) {
+              playInstrument(audioContext, stepTime, "hat");
             }
             const delay = Math.max(0, (stepTime - audioContext.currentTime) * 1000);
             const timer = window.setTimeout(() => {
               playheadTimers.delete(timer);
               if (!isPlaying) return;
               setPlayhead(stepIndex);
-              playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · step ${stepIndex} of ${currentPattern.steps - 1}`;
             }, delay);
             playheadTimers.add(timer);
             nextStepIndex = (stepIndex + 1) % scheduledPattern.length;
-            nextStepTime += 60 / Number(tempoInput.value);
+            nextStepTime += 60 / (4 * Number(tempoInput.value));
           }
         };
 
         const startPlayback = async () => {
           const tempo = Number(tempoInput.value);
           if (!Number.isInteger(tempo) || tempo < 40 || tempo > 240) {
-            playbackStatus.textContent = "Choose a whole-number tempo from 40 to 240 pulses per minute.";
+            playbackStatus.textContent = "Choose a whole-number tempo from 40 to 240 BPM.";
             tempoInput.focus();
             return;
           }
@@ -990,7 +1023,7 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
             isPlaying = true;
             stopButton.disabled = false;
             formError.textContent = "";
-            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempo} pulses per minute`;
+            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempo} BPM${hatRestsInput.checked ? " · hi-hat on rests" : ""}`;
             scheduleSteps();
             scheduler = window.setInterval(scheduleSteps, 25);
           } catch (error) {
@@ -1044,7 +1077,17 @@ FORM: A focused diagram maker with optional browser-synthesized playback; the di
         stopButton.addEventListener("click", stopPlayback);
         instrumentInput.addEventListener("change", () => {
           if (isPlaying) {
-            playbackStatus.textContent = `Instrument changed to ${instrumentInput.selectedOptions[0].text}.`;
+            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempoInput.value} BPM${hatRestsInput.checked ? " · hi-hat on rests" : ""}`;
+          }
+        });
+        tempoInput.addEventListener("change", () => {
+          if (isPlaying) {
+            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempoInput.value} BPM${hatRestsInput.checked ? " · hi-hat on rests" : ""}`;
+          }
+        });
+        hatRestsInput.addEventListener("change", () => {
+          if (isPlaying) {
+            playbackStatus.textContent = `Playing E(${currentPattern.hits}, ${currentPattern.steps}) · ${instrumentInput.selectedOptions[0].text} · ${tempoInput.value} BPM${hatRestsInput.checked ? " · hi-hat on rests" : ""}`;
           }
         });
 

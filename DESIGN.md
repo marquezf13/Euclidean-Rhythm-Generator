@@ -29,4 +29,4 @@ Present K and N inputs before the diagram on narrow screens and beside it on wid
 
 ## Interaction
 
-Generate on explicit form submission, validate whole-number values with `0 <= K <= N` and `1 <= N <= 32`, and announce errors and export results accessibly. Let readers show or hide interval counts. Export the current diagram as SVG or a 1280-by-1280 PNG. Playback is optional, uses synthesized Web Audio instruments, and marks the active step on the diagram without including the playhead in exported images.
+Generate on explicit form submission, validate whole-number values with `0 <= K <= N` and `1 <= N <= 32`, and announce errors and export results accessibly. Let readers show or hide interval counts. Export the current diagram as SVG or a 1280-by-1280 PNG. Playback is optional, uses synthesized Web Audio instruments, treats each diagram step as a 16th note at the selected BPM, and can add hi-hat on rest steps. Mark the active step on the diagram without including the playhead in exported images.

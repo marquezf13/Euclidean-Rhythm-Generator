@@ -25,7 +25,8 @@ The author uses diagrams to demonstrate examples such as E(5,16) in a math IA. R
 ## Capabilities and Constraints
 
 - The tool takes K and N and generates a circular diagram.
-- Users can play the rhythm with a selectable synthesized instrument and adjustable tempo.
+- Users can play the rhythm with a selectable synthesized instrument at standard beats-per-minute tempo; playback treats each step as a 16th note.
+- An optional hi-hat can sound on every step without a hit.
 - Image export is appropriate to the use case; the tool provides SVG and PNG output.
 
 ## Evidence on Hand
